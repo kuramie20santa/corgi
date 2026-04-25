@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#fcd28b" />
+  <title>CorgiWorld — Country Guesser</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-gradient"></div>
+  <div class="bg-noise"></div>
+
+  <header class="topbar">
+    <div class="brand" id="brand-link" role="button" tabindex="0">
+      <div class="logo-mark logo-mark-img">
+        <img src="logo.png" alt="CorgiWorld" />
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">CorgiWorld</span>
+        <span class="brand-sub">Country Guesser</span>
+      </div>
+    </div>
+
+    <nav class="top-actions">
+      <button class="topbar-btn hide-when-logged-out" id="btn-leaderboard" title="World leaderboard" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" width="16" height="16"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4zM5 4H3a3 3 0 003 5M19 4h2a3 3 0 01-3 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Leaderboard</span>
+      </button>
+      <button class="topbar-btn hide-when-logged-out" id="btn-stats" title="Your account" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" width="16" height="16"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.9"/><path d="M4 21v-1a6 6 0 016-6h4a6 6 0 016 6v1" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+        <span>Account</span>
+      </button>
+      <button class="icon-btn" id="btn-sound" title="Toggle sound" aria-label="Sound">
+        <svg viewBox="0 0 24 24" fill="none" class="icon-sound-on"><path d="M5 10v4h3l4 3V7L8 10H5z" fill="currentColor"/><path d="M16 8a5 5 0 010 8M19 5a9 9 0 010 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" class="icon-sound-off" style="display:none"><path d="M5 10v4h3l4 3V7L8 10H5z" fill="currentColor"/><path d="M16 9l5 5m0-5l-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-theme" title="Toggle theme" aria-label="Theme">
+        <svg viewBox="0 0 24 24" fill="none" class="icon-moon"><path d="M21 13A9 9 0 1111 3a7 7 0 0010 10z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" class="icon-sun" style="display:none"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <button class="user-chip hide-when-logged-out" id="user-chip" style="display:none">
+        <span class="avatar" id="user-avatar">A</span>
+        <span class="user-name" id="user-name">player</span>
+        <svg viewBox="0 0 24 24" fill="none" width="14" height="14"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <div class="user-menu" id="user-menu" role="menu">
+        <div class="user-menu-header">
+          <div class="avatar avatar-lg" id="user-avatar-lg">A</div>
+          <div>
+            <div class="user-menu-name" id="user-menu-name">player</div>
+            <div class="user-menu-email" id="user-menu-email">—</div>
+          </div>
+        </div>
+        <button class="user-menu-item" id="menu-stats" role="menuitem">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M4 21v-1a6 6 0 016-6h4a6 6 0 016 6v1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          Account
+        </button>
+        <button class="user-menu-item" id="menu-leaderboard" role="menuitem">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Leaderboard
+        </button>
+        <button class="user-menu-item user-menu-danger" id="menu-signout" role="menuitem">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M15 12H3m0 0l4-4m-4 4l4 4M9 4h9a2 2 0 012 2v12a2 2 0 01-2 2h-9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Sign out
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="app" class="app">
+
+    <!-- LANDING SCREEN -->
+    <section class="screen screen-landing active" id="screen-landing">
+      <div class="landing-hero">
+        <div class="pill pill-shimmer">
+          <span class="dot"></span>
+          <span>Systems Operational</span>
+        </div>
+        <h1 class="landing-title">
+          Master the world,<br/>
+          <span class="grad-text">one country at a time.</span>
+        </h1>
+        <p class="landing-sub">
+          Test yourself across 195 countries in five addictive modes — capitals, flags, maps, and timed challenges. Track streaks, climb the leaderboard, and actually remember what you learn.
+        </p>
+        <div class="landing-cta">
+          <button class="btn btn-primary btn-lg" id="cta-signup">Create a free account</button>
+          <button class="btn btn-ghost btn-lg" id="cta-login">I already have one</button>
+        </div>
+        <div class="landing-trust">
+          <div class="trust-item"><strong>195</strong><span>countries</span></div>
+          <div class="trust-divider"></div>
+          <div class="trust-item"><strong>5</strong><span>game modes</span></div>
+          <div class="trust-divider"></div>
+          <div class="trust-item"><strong>∞</strong><span>questions</span></div>
+        </div>
+      </div>
+
+      <div class="landing-modes" aria-hidden="true">
+        <div class="landing-mode-card"><span class="lm-emoji">🏛️</span><h4>Capitals</h4><p>Name the country from its capital.</p></div>
+        <div class="landing-mode-card"><span class="lm-emoji">🏳️</span><h4>Flags</h4><p>Spot the flag at a glance.</p></div>
+        <div class="landing-mode-card"><span class="lm-emoji">🗺️</span><h4>Map</h4><p>Click the country on the globe.</p></div>
+        <div class="landing-mode-card"><span class="lm-emoji">⚡</span><h4>Timed</h4><p>60 seconds of pure geography.</p></div>
+      </div>
+
+      <div class="landing-how">
+        <h2>Reasons to play this masterpiece</h2>
+        <div class="how-grid">
+          <div class="how-item">
+            <div class="how-num">01</div>
+            <h5>Tight feedback loop</h5>
+            <p>Round-based play with instant reveals, speed bonuses, and streak multipliers that reward flow state.</p>
+          </div>
+          <div class="how-item">
+            <div class="how-num">02</div>
+            <h5>Difficulty that scales</h5>
+            <p>Start with world capitals. Move up to obscure nations. The pool grows as you do.</p>
+          </div>
+          <div class="how-item">
+            <div class="how-num">03</div>
+            <h5>Progress that follows you</h5>
+            <p>Sign up once. Your streaks, bests, and accuracy sync across every device you sign in from.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="landing-final-cta">
+        <h3>Ready to play?</h3>
+        <p>Free forever. 10 seconds to sign up. No email confirmation.</p>
+        <button class="btn btn-primary btn-lg" id="cta-signup-2">Start playing</button>
+      </div>
+    </section>
+
+    <!-- AUTH SCREEN -->
+    <section class="screen screen-auth" id="screen-auth">
+      <div class="auth-card">
+        <button class="auth-back ghost-btn" id="auth-back">
+          <svg viewBox="0 0 24 24" fill="none" width="14" height="14"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Back
+        </button>
+        <div class="auth-tabs" role="tablist">
+          <button class="auth-tab active" data-tab="signup" role="tab">Sign up</button>
+          <button class="auth-tab" data-tab="login" role="tab">Log in</button>
+        </div>
+
+        <form class="auth-form" id="form-signup" novalidate>
+          <h2 class="auth-title">Create your free account</h2>
+          <p class="auth-sub">You'll be playing in ten seconds.</p>
+          <label class="field">
+            <span>Username</span>
+            <input type="text" id="su-username" autocomplete="username" minlength="2" maxlength="20" placeholder="worldtraveller" required />
+          </label>
+          <label class="field">
+            <span>Email</span>
+            <input type="email" id="su-email" autocomplete="email" placeholder="you@somewhere.com" required />
+          </label>
+          <label class="field field-password">
+            <span class="field-label-row">
+              <span>Password</span>
+              <button type="button" class="pwd-generate" id="btn-pwd-generate" title="Generate strong password">
+                <svg viewBox="0 0 24 24" fill="none" width="13" height="13"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/></svg>
+                Generate
+              </button>
+            </span>
+            <span class="pwd-input-wrap">
+              <input type="password" id="su-password" autocomplete="new-password" minlength="6" placeholder="At least 6 characters" required />
+              <button type="button" class="pwd-toggle" id="btn-pwd-toggle" aria-label="Show password" title="Show / hide password">
+                <svg viewBox="0 0 24 24" fill="none" width="16" height="16" class="icon-eye"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" width="16" height="16" class="icon-eye-off" style="display:none"><path d="M3 3l18 18M10.6 6.1A10.6 10.6 0 0112 6c6.5 0 10 7 10 7a17.3 17.3 0 01-3.3 4.1M6.6 6.6C3.6 8.5 2 12 2 12s3.5 7 10 7c1.7 0 3.2-.4 4.5-1.1M9.9 9.9a3 3 0 104.2 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              </button>
+            </span>
+            <div class="pwd-strength" id="pwd-strength" aria-live="polite">
+              <div class="pwd-strength-bar"><div class="pwd-strength-fill" id="pwd-strength-fill"></div></div>
+              <div class="pwd-strength-label" id="pwd-strength-label">Type a password</div>
+            </div>
+          </label>
+          <button class="btn btn-primary btn-block" type="submit" id="btn-signup-submit">Create account & play</button>
+          <p class="auth-fine">By signing up you agree to not cheat by checking Wikipedia. Probably.</p>
+        </form>
+
+        <form class="auth-form" id="form-login" style="display:none" novalidate>
+          <h2 class="auth-title">Welcome back</h2>
+          <p class="auth-sub">Pick up exactly where you left off.</p>
+          <label class="field">
+            <span>Email</span>
+            <input type="email" id="li-email" autocomplete="email" placeholder="you@somewhere.com" required />
+          </label>
+          <label class="field">
+            <span>Password</span>
+            <input type="password" id="li-password" autocomplete="current-password" placeholder="Your password" required />
+          </label>
+          <button class="btn btn-primary btn-block" type="submit" id="btn-login-submit">Log in</button>
+        </form>
+
+        <div class="auth-error" id="auth-error"></div>
+      </div>
+    </section>
+
+    <!-- MENU SCREEN -->
+    <section class="screen screen-menu" id="screen-menu">
+      <div class="hero">
+        <div class="pill">
+          <span class="dot"></span>
+          <span>Welcome back, <strong id="hello-name">player</strong></span>
+        </div>
+        <h1 class="hero-title">
+          Pick your <span class="grad-text">challenge</span>
+        </h1>
+        <p class="hero-sub">Every game saves to your profile. Build streaks, climb modes, and watch your accuracy grow.</p>
+      </div>
+
+      <div class="mode-grid">
+        <button class="mode-card" data-mode="capital-to-country">
+          <div class="mode-icon mode-icon-img"><img src="capitalmode.png" alt="" /></div>
+          <div class="mode-body">
+            <h3>Capital Mode</h3>
+            <p>We give you a capital. You name the country.</p>
+          </div>
+          <div class="mode-arrow">→</div>
+        </button>
+        <button class="mode-card" data-mode="country-to-capital">
+          <div class="mode-icon mode-icon-img"><img src="countrymode.png" alt="" /></div>
+          <div class="mode-body">
+            <h3>Country Mode</h3>
+            <p>Pick the capital city for each country shown.</p>
+          </div>
+          <div class="mode-arrow">→</div>
+        </button>
+        <button class="mode-card" data-mode="flag">
+          <div class="mode-icon">🏳️</div>
+          <div class="mode-body">
+            <h3>Guess the Flag</h3>
+            <p>Identify the country from its flag.</p>
+          </div>
+          <div class="mode-arrow">→</div>
+        </button>
+        <button class="mode-card" data-mode="map">
+          <div class="mode-icon">🗺️</div>
+          <div class="mode-body">
+            <h3>Find on the Map</h3>
+            <p>Click the correct country on a world map.</p>
+          </div>
+          <div class="mode-arrow">→</div>
+        </button>
+        <button class="mode-card mode-card-wide" data-mode="timed">
+          <div class="mode-icon mode-icon-img"><img src="clock.png" alt="" /></div>
+          <div class="mode-body">
+            <h3>Timed Challenge</h3>
+            <p>60 seconds. Mixed questions. Beat your record.</p>
+          </div>
+          <div class="mode-arrow">→</div>
+        </button>
+      </div>
+
+      <div class="settings-row">
+        <div class="setting-group">
+          <label class="setting-label">Difficulty</label>
+          <div class="seg" role="tablist" id="seg-difficulty">
+            <button class="seg-btn active" data-value="easy">Easy</button>
+            <button class="seg-btn" data-value="medium">Medium</button>
+            <button class="seg-btn" data-value="hard">Hard</button>
+            <button class="seg-btn" data-value="all">All</button>
+          </div>
+        </div>
+        <div class="setting-group">
+          <label class="setting-label">Rounds</label>
+          <div class="seg" id="seg-rounds">
+            <button class="seg-btn" data-value="5">5</button>
+            <button class="seg-btn active" data-value="10">10</button>
+            <button class="seg-btn" data-value="20">20</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stat-strip">
+        <div class="stat-item">
+          <div class="stat-value" id="stat-best">0</div>
+          <div class="stat-label">Best score</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="stat-games">0</div>
+          <div class="stat-label">Games played</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="stat-streak">0</div>
+          <div class="stat-label">Longest streak</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="stat-accuracy">—</div>
+          <div class="stat-label">Accuracy</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAME SCREEN -->
+    <section class="screen screen-game" id="screen-game">
+      <div class="game-header">
+        <button class="ghost-btn" id="btn-quit">
+          <svg viewBox="0 0 24 24" fill="none" width="16" height="16"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Quit
+        </button>
+        <div class="hud">
+          <div class="hud-chip">
+            <span class="hud-label">Score</span>
+            <span class="hud-value" id="hud-score">0</span>
+          </div>
+          <div class="hud-chip hud-streak" id="hud-streak-chip">
+            <span class="hud-label">Streak</span>
+            <span class="hud-value"><span id="hud-streak">0</span>🔥</span>
+          </div>
+          <div class="hud-chip" id="hud-round-chip">
+            <span class="hud-label">Round</span>
+            <span class="hud-value"><span id="hud-round">1</span>/<span id="hud-total">10</span></span>
+          </div>
+          <div class="hud-chip hud-timer" id="hud-timer-chip" style="display:none">
+            <span class="hud-label">Time</span>
+            <span class="hud-value" id="hud-timer">60</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="progress-bar">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+
+      <div class="question-area" id="question-area"></div>
+
+      <div class="feedback" id="feedback" aria-live="polite"></div>
+    </section>
+
+    <!-- GAME OVER -->
+    <section class="screen screen-over" id="screen-over">
+      <div class="over-card">
+        <div class="over-emblem" id="over-emblem">🎉</div>
+        <h2 class="over-title" id="over-title">Nice run!</h2>
+        <p class="over-sub" id="over-sub">Here's how you did.</p>
+
+        <div class="over-stats">
+          <div class="over-stat">
+            <div class="over-stat-value" id="over-score">0</div>
+            <div class="over-stat-label">Score</div>
+          </div>
+          <div class="over-stat">
+            <div class="over-stat-value" id="over-correct">0</div>
+            <div class="over-stat-label">Correct</div>
+          </div>
+          <div class="over-stat">
+            <div class="over-stat-value" id="over-streak">0</div>
+            <div class="over-stat-label">Best streak</div>
+          </div>
+          <div class="over-stat">
+            <div class="over-stat-value" id="over-accuracy">0%</div>
+            <div class="over-stat-label">Accuracy</div>
+          </div>
+        </div>
+
+        <div class="over-best" id="over-best"></div>
+        <div class="save-status" id="over-save-status" aria-live="polite"></div>
+
+        <div class="over-actions">
+          <button class="btn btn-primary" id="btn-replay">Play again</button>
+          <button class="btn btn-ghost" id="btn-home">Home</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODALS -->
+    <div class="modal-backdrop" id="modal-backdrop">
+      <div class="modal" id="modal">
+        <div class="modal-header">
+          <h3 id="modal-title">Your records</h3>
+          <button class="icon-btn" id="modal-close" aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div class="modal-body" id="modal-body"></div>
+      </div>
+    </div>
+
+  </main>
+
+  <div class="setup-banner" id="setup-banner" style="display:none">
+    <div class="setup-banner-inner">
+      <strong>Setup needed:</strong>
+      <span>CODE12</span>
+    </div>
+  </div>
+
+  <div class="confetti" id="confetti" aria-hidden="true"></div>
+  <div class="toast" id="toast" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="config.js"></script>
+  <script src="cloud.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
