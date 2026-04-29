@@ -128,18 +128,16 @@
     $$('.hide-when-logged-out').forEach(el => el.style.display = show ? '' : 'none');
     if (show) {
       const initials = (currentUser.username || 'A').slice(0, 1).toUpperCase();
-      const adminPill = currentUser.is_admin
-        ? ' <span class="admin-pill" title="Administrator">ADMIN</span>'
-        : '';
+      const adminBadge = currentUser.is_admin ? ' ' + adminBadgeHTML() : '';
       paintAvatar($('#user-avatar'),    currentUser, initials);
       paintAvatar($('#user-avatar-lg'), currentUser, initials);
-      // Topbar chip — username + ADMIN pill if applicable
-      $('#user-name').innerHTML = `${escapeHTML(currentUser.username)}${adminPill}`;
-      // User-menu header (under the chip)
-      $('#user-menu-name').innerHTML = `${escapeHTML(currentUser.username)}${adminPill}`;
+      // Topbar chip — username only (chip is small)
+      $('#user-name').textContent = currentUser.username;
+      // User-menu header (under the chip): chunky badge next to the name
+      $('#user-menu-name').innerHTML = `${escapeHTML(currentUser.username)}${adminBadge}`;
       $('#user-menu-email').textContent = currentUser.email || '';
       // "Welcome back, <name>" greeting on the menu screen
-      $('#hello-name').innerHTML = `${escapeHTML(currentUser.username)}${adminPill}`;
+      $('#hello-name').innerHTML = `${escapeHTML(currentUser.username)}${adminBadge}`;
       // Reflect admin state on the body for any global styling hooks
       document.body.classList.toggle('is-admin', !!currentUser.is_admin);
     } else {
@@ -149,7 +147,8 @@
 
   /* Paint an avatar element (a circle <span>): if the user has a
      profile picture, render it as a background image; otherwise show
-     the initial. Adds an admin crown badge for admins. */
+     the initial. The admin marker is a SEPARATE badge element placed
+     adjacent to the avatar — never drawn on top of it. */
   function paintAvatar(el, profile, initials) {
     if (!el) return;
     el.classList.toggle('has-image', !!profile?.avatar);
@@ -161,15 +160,21 @@
       el.textContent = initials || (profile?.username || 'A').slice(0, 1).toUpperCase();
       el.style.backgroundImage = '';
     }
-    // Remove any previous badge then add a fresh one if admin
+    // Strip any previously-injected crown overlay from older versions.
     el.querySelectorAll('.admin-crown').forEach(n => n.remove());
-    if (profile?.is_admin) {
-      const crown = document.createElement('span');
-      crown.className = 'admin-crown';
-      crown.textContent = '👑';
-      crown.setAttribute('aria-label', 'Administrator');
-      el.appendChild(crown);
-    }
+  }
+
+  /* HTML for a chunky standalone admin badge — used next to avatars
+     where there's room (account modal, leaderboard rows). */
+  function adminBadgeHTML() {
+    return `<span class="admin-badge" title="Administrator">
+      <svg viewBox="0 0 24 24" fill="none" width="13" height="13" aria-hidden="true">
+        <path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5l8-3z"
+              fill="currentColor" stroke="var(--outline-ink)" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M8.5 12.5l2.4 2.5 4.6-5" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Admin</span>
+    </span>`;
   }
 
   function bindMouseTrack() {
@@ -481,20 +486,19 @@
       </div>`;
     }).join('');
 
-    const adminPill = currentUser?.is_admin
-      ? ' <span class="admin-pill" title="Administrator">ADMIN</span>'
-      : '';
-
     body.innerHTML = `
       <div class="account">
         <div class="acc-header">
-          <button class="avatar avatar-xl avatar-editable" id="acc-avatar" type="button" title="Change profile picture" aria-label="Change profile picture">${escapeHTML(initials)}<span class="avatar-edit-overlay">
-            <svg viewBox="0 0 24 24" fill="none" width="18" height="18"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 012 2v9a2 2 0 01-2 2H4a2 2 0 01-2-2V9a2 2 0 012-2z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="4" stroke="currentColor" stroke-width="2"/></svg>
-          </span></button>
+          <div class="acc-avatar-stack">
+            <button class="avatar avatar-xl avatar-editable" id="acc-avatar" type="button" title="Change profile picture" aria-label="Change profile picture">${escapeHTML(initials)}<span class="avatar-edit-overlay">
+              <svg viewBox="0 0 24 24" fill="none" width="18" height="18"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 012 2v9a2 2 0 01-2 2H4a2 2 0 01-2-2V9a2 2 0 012-2z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="4" stroke="currentColor" stroke-width="2"/></svg>
+            </span></button>
+            ${currentUser?.is_admin ? adminBadgeHTML() : ''}
+          </div>
           <input type="file" id="acc-avatar-file" accept="image/*" style="display:none" />
           <div class="acc-id">
             <div class="acc-name-row">
-              <h3 class="acc-name" id="acc-name">${escapeHTML(currentUser?.username || 'player')}${adminPill}</h3>
+              <h3 class="acc-name" id="acc-name">${escapeHTML(currentUser?.username || 'player')}</h3>
               <button class="acc-edit" id="acc-edit-name" title="Change username" aria-label="Edit username">
                 <svg viewBox="0 0 24 24" fill="none" width="14" height="14"><path d="M4 20h4l10-10-4-4L4 16v4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 6l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
               </button>
@@ -798,13 +802,14 @@
           : '';
         const avatarCls = `avatar lb-avatar${r.avatar ? ' has-image' : ''}${r.isAdmin ? ' is-admin' : ''}`;
         const initial = escapeHTML((r.username || 'A').slice(0,1).toUpperCase());
-        const adminBadge = r.isAdmin ? ' <span class="admin-pill" title="Administrator">ADMIN</span>' : '';
+        const adminBadge = r.isAdmin ? adminBadgeHTML() : '';
         return `
           <div class="lb-row${isMe ? ' me' : ''}${rankCls}">
             <div class="lb-rank">${rank <= 3 ? medalRank(rank) : rank}</div>
-            <div class="${avatarCls}" ${avatarBg}>${r.avatar ? '' : initial}${r.isAdmin ? '<span class="admin-crown" aria-label="Administrator">👑</span>' : ''}</div>
+            <div class="${avatarCls}" ${avatarBg}>${r.avatar ? '' : initial}</div>
+            ${adminBadge}
             <div class="lb-meta">
-              <div class="lb-name">${escapeHTML(r.username)}${adminBadge}${isMe ? ' <span class="lb-tag">you</span>' : ''}</div>
+              <div class="lb-name">${escapeHTML(r.username)}${isMe ? ' <span class="lb-tag">you</span>' : ''}</div>
               <div class="lb-sub">
                 ${MODES[r.mode] ? escapeHTML(MODES[r.mode].short || MODES[r.mode].label) : escapeHTML(r.mode)}
                 ${acc != null ? ` · ${acc}% acc` : ''}
