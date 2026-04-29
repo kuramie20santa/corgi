@@ -128,12 +128,47 @@
     $$('.hide-when-logged-out').forEach(el => el.style.display = show ? '' : 'none');
     if (show) {
       const initials = (currentUser.username || 'A').slice(0, 1).toUpperCase();
-      $('#user-avatar').textContent = initials;
-      $('#user-avatar-lg').textContent = initials;
-      $('#user-name').textContent = currentUser.username;
-      $('#user-menu-name').textContent = currentUser.username;
+      const adminPill = currentUser.is_admin
+        ? ' <span class="admin-pill" title="Administrator">ADMIN</span>'
+        : '';
+      paintAvatar($('#user-avatar'),    currentUser, initials);
+      paintAvatar($('#user-avatar-lg'), currentUser, initials);
+      // Topbar chip — username + ADMIN pill if applicable
+      $('#user-name').innerHTML = `${escapeHTML(currentUser.username)}${adminPill}`;
+      // User-menu header (under the chip)
+      $('#user-menu-name').innerHTML = `${escapeHTML(currentUser.username)}${adminPill}`;
       $('#user-menu-email').textContent = currentUser.email || '';
-      $('#hello-name').textContent = currentUser.username;
+      // "Welcome back, <name>" greeting on the menu screen
+      $('#hello-name').innerHTML = `${escapeHTML(currentUser.username)}${adminPill}`;
+      // Reflect admin state on the body for any global styling hooks
+      document.body.classList.toggle('is-admin', !!currentUser.is_admin);
+    } else {
+      document.body.classList.remove('is-admin');
+    }
+  }
+
+  /* Paint an avatar element (a circle <span>): if the user has a
+     profile picture, render it as a background image; otherwise show
+     the initial. Adds an admin crown badge for admins. */
+  function paintAvatar(el, profile, initials) {
+    if (!el) return;
+    el.classList.toggle('has-image', !!profile?.avatar);
+    el.classList.toggle('is-admin',  !!profile?.is_admin);
+    if (profile?.avatar) {
+      el.textContent = '';
+      el.style.backgroundImage = `url(${profile.avatar})`;
+    } else {
+      el.textContent = initials || (profile?.username || 'A').slice(0, 1).toUpperCase();
+      el.style.backgroundImage = '';
+    }
+    // Remove any previous badge then add a fresh one if admin
+    el.querySelectorAll('.admin-crown').forEach(n => n.remove());
+    if (profile?.is_admin) {
+      const crown = document.createElement('span');
+      crown.className = 'admin-crown';
+      crown.textContent = '👑';
+      crown.setAttribute('aria-label', 'Administrator');
+      el.appendChild(crown);
     }
   }
 
@@ -446,13 +481,20 @@
       </div>`;
     }).join('');
 
+    const adminPill = currentUser?.is_admin
+      ? ' <span class="admin-pill" title="Administrator">ADMIN</span>'
+      : '';
+
     body.innerHTML = `
       <div class="account">
         <div class="acc-header">
-          <div class="avatar avatar-xl">${escapeHTML(initials)}</div>
+          <button class="avatar avatar-xl avatar-editable" id="acc-avatar" type="button" title="Change profile picture" aria-label="Change profile picture">${escapeHTML(initials)}<span class="avatar-edit-overlay">
+            <svg viewBox="0 0 24 24" fill="none" width="18" height="18"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 012 2v9a2 2 0 01-2 2H4a2 2 0 01-2-2V9a2 2 0 012-2z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="4" stroke="currentColor" stroke-width="2"/></svg>
+          </span></button>
+          <input type="file" id="acc-avatar-file" accept="image/*" style="display:none" />
           <div class="acc-id">
             <div class="acc-name-row">
-              <h3 class="acc-name" id="acc-name">${escapeHTML(currentUser?.username || 'player')}</h3>
+              <h3 class="acc-name" id="acc-name">${escapeHTML(currentUser?.username || 'player')}${adminPill}</h3>
               <button class="acc-edit" id="acc-edit-name" title="Change username" aria-label="Edit username">
                 <svg viewBox="0 0 24 24" fill="none" width="14" height="14"><path d="M4 20h4l10-10-4-4L4 16v4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 6l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
               </button>
@@ -460,6 +502,19 @@
             <div class="acc-email">${escapeHTML(currentUser?.email || '')}</div>
             <div class="acc-since">Member since ${escapeHTML(memberSince)}</div>
           </div>
+        </div>
+
+        <div class="acc-section-title">Profile picture</div>
+        <div class="acc-pfp-row">
+          <button class="btn btn-ghost" id="acc-change-pfp" type="button">
+            <svg viewBox="0 0 24 24" fill="none" width="16" height="16"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 012 2v9a2 2 0 01-2 2H4a2 2 0 01-2-2V9a2 2 0 012-2z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="4" stroke="currentColor" stroke-width="1.8"/></svg>
+            Change picture
+          </button>
+          <button class="btn btn-ghost acc-pfp-remove" id="acc-remove-pfp" type="button" ${currentUser?.avatar ? '' : 'disabled'}>
+            <svg viewBox="0 0 24 24" fill="none" width="16" height="16"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            Remove
+          </button>
+          <span class="acc-pfp-hint">Square crop, ~256×256 · saved to your account</span>
         </div>
 
         <div class="acc-stats">
@@ -500,8 +555,16 @@
     `;
     $('#modal-backdrop').classList.add('active');
 
+    // Paint the avatar (image or initials, with admin crown if admin)
+    paintAvatar($('#acc-avatar'), currentUser, initials);
+
     // Wire interactive controls
     $('#acc-edit-name').addEventListener('click', editUsernameInline);
+    const triggerFile = () => $('#acc-avatar-file').click();
+    $('#acc-avatar').addEventListener('click', triggerFile);
+    $('#acc-change-pfp').addEventListener('click', triggerFile);
+    $('#acc-avatar-file').addEventListener('change', onAvatarPicked);
+    $('#acc-remove-pfp').addEventListener('click', onAvatarRemove);
     $('#acc-view-lb').addEventListener('click', () => { closeModal(); setTimeout(openLeaderboard, 200); });
     $('#acc-signout').addEventListener('click', doSignOut);
 
@@ -525,6 +588,119 @@
         }
       } catch (e) { /* silent */ }
     }
+  }
+
+  /* Read the picked image, downscale + compress it in a canvas, and
+     send it to Supabase. We aim for ~256×256 JPEG @ 0.85 — well below
+     the 200000-char DB cap. The whole thing happens client-side, so
+     no upload-bandwidth surprise and no Storage bucket required. */
+  async function onAvatarPicked(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!/^image\//.test(file.type)) {
+      toast('That file isn\'t an image.');
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      toast('Image is too big — pick something under 8MB.');
+      return;
+    }
+    try {
+      const dataUrl = await resizeImageToDataUrl(file, 256, 0.85);
+      // Optimistic update: paint locally first
+      const initials = (currentUser?.username || 'A').slice(0, 1).toUpperCase();
+      const optimistic = { ...currentUser, avatar: dataUrl };
+      paintAvatar($('#acc-avatar'),    optimistic, initials);
+      paintAvatar($('#user-avatar'),   optimistic, initials);
+      paintAvatar($('#user-avatar-lg'),optimistic, initials);
+
+      await window.Cloud.updateAvatar(dataUrl);
+      currentUser.avatar = dataUrl;
+      toast('Profile picture updated');
+      // Re-enable the Remove button now that we have a picture
+      const rm = $('#acc-remove-pfp');
+      if (rm) rm.disabled = false;
+    } catch (err) {
+      console.error('Avatar upload failed', err);
+      reportAvatarError(err);
+      // Revert paint
+      const initials = (currentUser?.username || 'A').slice(0,1).toUpperCase();
+      paintAvatar($('#acc-avatar'),    currentUser, initials);
+      paintAvatar($('#user-avatar'),   currentUser, initials);
+      paintAvatar($('#user-avatar-lg'),currentUser, initials);
+    } finally {
+      // Clear input so picking the same file again still fires change
+      e.target.value = '';
+    }
+  }
+
+  async function onAvatarRemove() {
+    if (!currentUser?.avatar) return;
+    if (!confirm('Remove your profile picture?')) return;
+    const initials = (currentUser?.username || 'A').slice(0, 1).toUpperCase();
+    // Optimistic
+    const optimistic = { ...currentUser, avatar: null };
+    paintAvatar($('#acc-avatar'),    optimistic, initials);
+    paintAvatar($('#user-avatar'),   optimistic, initials);
+    paintAvatar($('#user-avatar-lg'),optimistic, initials);
+    try {
+      await window.Cloud.updateAvatar(null);
+      currentUser.avatar = null;
+      toast('Profile picture removed');
+      const rm = $('#acc-remove-pfp');
+      if (rm) rm.disabled = true;
+    } catch (err) {
+      console.error('Avatar remove failed', err);
+      reportAvatarError(err);
+      paintAvatar($('#acc-avatar'),    currentUser, initials);
+      paintAvatar($('#user-avatar'),   currentUser, initials);
+      paintAvatar($('#user-avatar-lg'),currentUser, initials);
+    }
+  }
+
+  /* Translate Supabase errors during avatar updates into clear UI hints */
+  function reportAvatarError(err) {
+    const msg  = (err?.message || '').toLowerCase();
+    const code = err?.code || '';
+    // Missing column: PostgREST returns code 42703 ("column ... does not exist")
+    if (code === '42703' || (msg.includes('column') && msg.includes('does not exist')) || msg.includes('avatar')) {
+      toast('The "avatar" column doesn\'t exist yet. Re-run schema.sql in Supabase SQL editor, then try again.');
+      return;
+    }
+    if (code === '42501' || msg.includes('row-level security') || msg.includes('permission denied')) {
+      toast('RLS is blocking the update. Re-run schema.sql to refresh policies.');
+      return;
+    }
+    if (code === '23514' || msg.includes('check constraint') || msg.includes('avatar_size')) {
+      toast('That image is too large after compression. Try a smaller one.');
+      return;
+    }
+    toast(err?.message || 'Couldn\'t update profile picture.');
+  }
+
+  function resizeImageToDataUrl(file, max, quality) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          // Square center-crop
+          const side = Math.min(img.width, img.height);
+          const sx = (img.width  - side) / 2;
+          const sy = (img.height - side) / 2;
+          const canvas = document.createElement('canvas');
+          canvas.width = max; canvas.height = max;
+          const ctx = canvas.getContext('2d');
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, sx, sy, side, side, 0, 0, max, max);
+          const dataUrl = canvas.toDataURL('image/jpeg', quality);
+          URL.revokeObjectURL(url);
+          resolve(dataUrl);
+        } catch (err) { URL.revokeObjectURL(url); reject(err); }
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read image')); };
+      img.src = url;
+    });
   }
 
   async function editUsernameInline() {
@@ -556,8 +732,7 @@
         <div class="lb-tabs" id="lb-tabs">
           ${tabs.map((t,i) => `<button class="lb-tab${i===0?' active':''}" data-mode="${t.key}">${t.label}</button>`).join('')}
         </div>
-        <div class="lb-podium" id="lb-podium"></div>
-        <div id="lb-list" class="loading"><div class="spinner"></div></div>
+        <div id="lb-list" class="lb-list loading"><div class="spinner"></div></div>
         <div id="lb-yours" class="lb-yours" style="display:none"></div>
       </div>
     `;
@@ -577,47 +752,27 @@
       if (diff < 86400 * 7)  return `${Math.floor(diff/86400)}d ago`;
       return d.toLocaleDateString();
     };
-    const medalFor = (i) => i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '';
-
-    const renderPodium = (top3) => {
-      const podium = $('#lb-podium');
-      if (!podium) return;
-      if (top3.length < 1) { podium.innerHTML = ''; return; }
-      // Order positions visually: 2nd, 1st, 3rd (silver, gold center, bronze)
-      const slot = (r, place, h) => r ? `
-        <div class="lb-podium-slot p-${place}" style="--h:${h}px">
-          <div class="lb-podium-medal">${place === 1 ? '🥇' : place === 2 ? '🥈' : '🥉'}</div>
-          <div class="avatar lb-podium-avatar">${escapeHTML((r.username || 'A').slice(0,1).toUpperCase())}</div>
-          <div class="lb-podium-name${r.userId === meId ? ' me' : ''}">${escapeHTML(r.username)}</div>
-          <div class="lb-podium-score">${r.score}</div>
-          <div class="lb-podium-block"></div>
-        </div>` : '';
-      podium.innerHTML = `
-        ${slot(top3[1], 2, 60)}
-        ${slot(top3[0], 1, 88)}
-        ${slot(top3[2], 3, 44)}
-      `;
-    };
+    // Top-3 ranks get a medal pill on their rank circle
+    const medalRank = (rank) => rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
 
     const load = async (mode) => {
       const list = $('#lb-list');
       const yours = $('#lb-yours');
       yours.style.display = 'none';
-      list.className = 'loading';
+      list.className = 'lb-list loading';
       list.innerHTML = '<div class="spinner"></div>';
-      $('#lb-podium').innerHTML = '';
 
       if (!window.Cloud?.configured) {
-        list.className = '';
+        list.className = 'lb-list';
         list.innerHTML = '<div class="empty">Leaderboard needs cloud setup. Paste your Supabase anon key in <code>config.js</code> and reload.</div>';
         return;
       }
       const modeArg = mode === 'all' ? null : mode;
       let rows;
       try {
-        rows = await window.Cloud.leaderboard(modeArg, 25);
+        rows = await window.Cloud.leaderboard(modeArg, 50);
       } catch (e) {
-        list.className = '';
+        list.className = 'lb-list';
         list.innerHTML = `<div class="empty lb-error">
           <div style="font-size:24px;margin-bottom:6px">⚠️</div>
           <div>Couldn't load the leaderboard.</div>
@@ -626,26 +781,32 @@
         </div>`;
         return;
       }
-      list.className = '';
+      list.className = 'lb-list';
       if (!rows.length) {
         list.innerHTML = '<div class="empty">No scores yet. Be the first to play this mode!</div>';
         return;
       }
-      renderPodium(rows.slice(0, 3));
-      // Render the rest (4..25)
-      const rest = rows.slice(3);
-      list.innerHTML = rest.length === 0 ? '' : rest.map((r, i) => {
-        const rank = i + 4;
+      // Render every rank (1, 2, 3, …) as a uniform row card.
+      // Top-3 get a special tinted rank circle (gold / silver / bronze).
+      list.innerHTML = rows.map((r, i) => {
+        const rank = i + 1;
         const isMe = (r.userId && r.userId === meId) || r.username === meName;
         const acc = r.asked ? Math.round(100 * r.correct / r.asked) : null;
+        const rankCls = rank <= 3 ? ` lb-row-top${rank}` : '';
+        const avatarBg = r.avatar
+          ? `style="background-image:url(${escapeHTML(r.avatar)})" `
+          : '';
+        const avatarCls = `avatar lb-avatar${r.avatar ? ' has-image' : ''}${r.isAdmin ? ' is-admin' : ''}`;
+        const initial = escapeHTML((r.username || 'A').slice(0,1).toUpperCase());
+        const adminBadge = r.isAdmin ? ' <span class="admin-pill" title="Administrator">ADMIN</span>' : '';
         return `
-          <div class="lb-row${isMe ? ' me' : ''}">
-            <div class="lb-rank">${medalFor(rank-1) || rank}</div>
-            <div class="avatar lb-avatar">${escapeHTML((r.username || 'A').slice(0,1).toUpperCase())}</div>
+          <div class="lb-row${isMe ? ' me' : ''}${rankCls}">
+            <div class="lb-rank">${rank <= 3 ? medalRank(rank) : rank}</div>
+            <div class="${avatarCls}" ${avatarBg}>${r.avatar ? '' : initial}${r.isAdmin ? '<span class="admin-crown" aria-label="Administrator">👑</span>' : ''}</div>
             <div class="lb-meta">
-              <div class="lb-name">${escapeHTML(r.username)}${isMe ? ' <span class="lb-tag">you</span>' : ''}</div>
+              <div class="lb-name">${escapeHTML(r.username)}${adminBadge}${isMe ? ' <span class="lb-tag">you</span>' : ''}</div>
               <div class="lb-sub">
-                ${MODES[r.mode] ? escapeHTML(MODES[r.mode].label) : escapeHTML(r.mode)}
+                ${MODES[r.mode] ? escapeHTML(MODES[r.mode].short || MODES[r.mode].label) : escapeHTML(r.mode)}
                 ${acc != null ? ` · ${acc}% acc` : ''}
                 ${r.bestStreak ? ` · ${r.bestStreak}🔥` : ''}
                 · ${escapeHTML(fmtDate(r.createdAt))}
@@ -828,8 +989,17 @@
       card.innerHTML = `<div class="prompt-kicker">What is the capital of</div>
         <h2 class="prompt-main">${target.name}?</h2>`;
     } else if (subMode === 'flag') {
+      // Use a real flag image instead of emoji — flag emojis don't render
+      // on Windows / older Android / many Linux fonts (they fall back to
+      // the regional-indicator letters, e.g. "VN"). flagcdn.com is a free
+      // CDN and the URL is just /<wide>/<iso2-lowercase>.png
+      const iso = String(target.iso2 || '').toLowerCase();
       card.innerHTML = `<div class="prompt-kicker">Which country flies this flag?</div>
-        <div class="prompt-flag">${flagEmoji(target.iso2)}</div>`;
+        <div class="prompt-flag prompt-flag-img">
+          <img src="https://flagcdn.com/w640/${iso}.png"
+               srcset="https://flagcdn.com/w320/${iso}.png 1x, https://flagcdn.com/w640/${iso}.png 2x"
+               alt="" loading="eager" />
+        </div>`;
     }
     area.appendChild(card);
 

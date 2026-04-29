@@ -127,17 +127,18 @@
       return best;
     },
 
-    /* Top scores. We do TWO independent queries instead of an embedded
-       PostgREST join because the FK on scores.user_id points at
-       auth.users(id), not profiles.id — so PostgREST can't infer the
-       relationship and `profiles(username)` would silently return null.
-       This 2-step approach also surfaces real errors clearly. */
-    async leaderboard(mode, limit = 10) {
+    /* Top scores. Two independent queries (no embedded join) because the
+       FK on scores.user_id points at auth.users(id), not profiles.id, so
+       PostgREST can't infer the relationship. We also DEDUPE by user_id
+       client-side — only the user's best run shows up in the list. */
+    async leaderboard(mode, limit = 50) {
       if (!client) return [];
+      // Pull a generous candidate set so dedupe still leaves us a full list
+      const candidatePool = Math.max(limit * 6, 200);
       let q = client.from('scores')
         .select('score, mode, difficulty, correct, asked, best_streak, created_at, user_id')
         .order('score', { ascending: false })
-        .limit(limit);
+        .limit(candidatePool);
       if (mode && mode !== 'all') q = q.eq('mode', mode);
       const { data: scores, error } = await q;
       if (error) {
@@ -146,26 +147,48 @@
       }
       if (!scores || !scores.length) return [];
 
-      const ids = [...new Set(scores.map(r => r.user_id))];
+      // Dedupe: keep only the highest-scoring row per user_id.
+      // (Scores are already ordered desc, so the first occurrence wins.)
+      const seen = new Set();
+      const top = [];
+      for (const row of scores) {
+        if (seen.has(row.user_id)) continue;
+        seen.add(row.user_id);
+        top.push(row);
+        if (top.length >= limit) break;
+      }
+
+      const ids = [...new Set(top.map(r => r.user_id))];
+      // Use `*` instead of explicit columns so this query keeps working
+      // whether or not the new schema (avatar, is_admin) has been applied.
+      // If the new columns are missing, `p.avatar` / `p.is_admin` are
+      // simply undefined and we fall back gracefully.
       const { data: profiles, error: pErr } = await client
         .from('profiles')
-        .select('id, username')
+        .select('*')
         .in('id', ids);
-      if (pErr) console.warn('leaderboard profiles query failed', pErr);
-      const nameById = {};
-      (profiles || []).forEach(p => { nameById[p.id] = p.username; });
+      if (pErr) {
+        console.warn('leaderboard profiles query failed — usernames will be missing', pErr);
+      }
+      const profById = {};
+      (profiles || []).forEach(p => { profById[p.id] = p; });
 
-      return scores.map(r => ({
-        score: r.score,
-        mode: r.mode,
-        difficulty: r.difficulty,
-        correct: r.correct,
-        asked: r.asked,
-        bestStreak: r.best_streak,
-        username: nameById[r.user_id] || 'player',
-        userId: r.user_id,
-        createdAt: r.created_at
-      }));
+      return top.map(r => {
+        const p = profById[r.user_id] || {};
+        return {
+          score: r.score,
+          mode: r.mode,
+          difficulty: r.difficulty,
+          correct: r.correct,
+          asked: r.asked,
+          bestStreak: r.best_streak,
+          username: p.username || 'player',
+          avatar:   p.avatar  || null,
+          isAdmin:  !!p.is_admin,
+          userId:   r.user_id,
+          createdAt: r.created_at
+        };
+      });
     },
 
     /* My rank in a mode (or 'all'). Returns { rank, total, myBest } */
@@ -208,6 +231,25 @@
       const { error } = await client.from('profiles').update({ username: newName }).eq('id', user.id);
       if (error) throw error;
       return newName;
+    },
+
+    /* Update my profile picture. Pass either a base64 data URL string,
+       or null to clear it. The DB has a CHECK constraint capping the
+       length at 200000 chars (~150KB image). RLS makes sure I can only
+       update my own row. */
+    async updateAvatar(dataUrl) {
+      if (!client) throw new Error('Cloud not configured');
+      const user = await this.currentUser();
+      if (!user) throw new Error('Not signed in');
+      if (dataUrl != null && typeof dataUrl !== 'string') {
+        throw new Error('Avatar must be a data URL string or null');
+      }
+      if (dataUrl && dataUrl.length > 200000) {
+        throw new Error('Avatar too large after compression — try a smaller image.');
+      }
+      const { error } = await client.from('profiles').update({ avatar: dataUrl }).eq('id', user.id);
+      if (error) throw error;
+      return true;
     },
 
     /* Top-3 podium across *all* modes for the homepage strip */
